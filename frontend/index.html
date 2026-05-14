@@ -1,0 +1,77 @@
+<!-- frontend/index.html -->
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Notes App</title>
+  <style>
+    body { font-family: sans-serif; max-width: 600px; margin: 20px auto; }
+    input, textarea, button { width: 100%; margin-bottom: 10px; }
+    .note { border: 1px solid #ccc; padding: 10px; margin: 5px 0; }
+  </style>
+</head>
+<body>
+  <h1>Заметки</h1>
+
+  <form id="noteForm">
+    <label>Заголовок:</label>
+    <input type="text" id="titleInput" required />
+
+    <label>Содержимое:</label>
+    <textarea id="contentInput" rows="4"></textarea>
+
+    <button type="submit">Создать заметку</button>
+  </form>
+
+  <div id="notesList"></div>
+
+  <script>
+    const API_URL = "http://localhost:8080"; // менять при деплое
+
+    function loadNotes() {
+      fetch(`${API_URL}/notes`)
+        .then(res => res.json())
+        .then(renderNotes)
+        .catch(err => console.error("ошибка загрузки заметок", err));
+    }
+
+    function renderNotes(notes) {
+      const container = document.getElementById("notesList");
+      container.innerHTML = notes.map(n => `
+        <div class="note" data-id="${n.id}">
+          <h3>${n.title}</h3>
+          <p>${n.content}</p>
+          <p><small>Создано: ${new Date(n.created_at).toLocaleString()}</small></p>
+          <button onclick="deleteNote('${n.id}')">Удалить</button>
+        </div>
+      `).join("");
+    }
+
+    function deleteNote(id) {
+      fetch(`${API_URL}/notes/${id}`, { method: "DELETE" })
+        .then(() => loadNotes())
+        .catch(err => console.error("ошибка удаления заметки", err));
+    }
+
+    document.getElementById("noteForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const title = document.getElementById("titleInput").value;
+      const content = document.getElementById("contentInput").value;
+
+      fetch(`${API_URL}/notes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, content }),
+      })
+        .then(() => {
+          document.getElementById("noteForm").reset();
+          loadNotes();
+        })
+        .catch(err => console.error("ошибка создания заметки", err));
+    });
+
+    // Загрузка при первом входе
+    loadNotes();
+  </script>
+</body>
+</html>
